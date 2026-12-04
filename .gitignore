@@ -5,9 +5,10 @@ build/
 dist/
 coverage/
 
-.env
+.env*
 .env.local
 .env.*.local
+!.env.example
 
 *.log
 .DS_Store
