@@ -1,8 +1,8 @@
-
 import "server-only";
 
-import { Pool } from "pg";
 import { drizzle } from "drizzle-orm/node-postgres";
+import { Pool } from "pg";
+import * as schema from "./schema";
 
 const connectionString = process.env.DATABASE_URL;
 
@@ -28,6 +28,23 @@ if (process.env.NODE_ENV !== "production") {
   globalForDb.pgPool = pool;
 }
 
-export const db = drizzle({ client: pool });
+export const db = drizzle({ client: pool, schema });
 
-export { pool };
+export async function checkDatabaseConnection(): Promise<{
+  connected: boolean;
+  database: string;
+  tableCount: number;
+}> {
+  const result = await pool.query<{ db: string; table_count: string }>(
+    `SELECT current_database() AS db,
+            (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public') AS table_count`
+  );
+  const row = result.rows[0];
+  return {
+    connected: true,
+    database: row?.db ?? "unknown",
+    tableCount: Number(row?.table_count ?? 0),
+  };
+}
+
+export { pool, schema };
