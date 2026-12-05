@@ -1,6 +1,5 @@
 "use client";
 
-import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 const OAUTH_ERROR_MESSAGES: Record<string, string> = {
@@ -17,17 +16,7 @@ const OAUTH_ERROR_MESSAGES: Record<string, string> = {
 };
 
 export default function LoginPage() {
-  const router = useRouter();
-  const [email, setEmail] = useState("dev@versionledger.local");
-  const [displayName, setDisplayName] = useState("Local Developer");
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [dbStatus, setDbStatus] = useState<{
-    ok: boolean;
-    database?: string;
-    tableCount?: number;
-    error?: string;
-  } | null>(null);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -40,36 +29,7 @@ export default function LoginPage() {
           : OAUTH_ERROR_MESSAGES[oauthErr]
       );
     }
-
-    fetch("/api/health")
-      .then((res) => res.json())
-      .then((data) => setDbStatus(data))
-      .catch(() => setDbStatus({ ok: false, error: "Could not reach /api/health" }));
   }, []);
-
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await fetch("/api/auth/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, displayName }),
-      });
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        setError(data.error ?? "Sign-in failed");
-        return;
-      }
-      router.push("/dashboard");
-      router.refresh();
-    } catch {
-      setError("Network error while signing in");
-    } finally {
-      setLoading(false);
-    }
-  }
 
   return (
     <main
@@ -80,34 +40,8 @@ export default function LoginPage() {
         padding: "24px",
       }}
     >
-      <div className="vl-card vl-stack" style={{ width: "100%", maxWidth: "460px" }}>
-        <div>
-          <h1 className="vl-h1">VersionLedger</h1>
-          <p className="vl-muted" style={{ marginTop: "4px" }}>
-            Commit-pinned technical documentation intelligence
-          </p>
-        </div>
-
-        <div
-          className="vl-row"
-          style={{
-            padding: "8px 12px",
-            background: "var(--bg)",
-            borderRadius: "8px",
-            border: "1px solid var(--border)",
-          }}
-        >
-          <span className="vl-muted">PostgreSQL (Drizzle ORM)</span>
-          {dbStatus === null ? (
-            <span className="vl-badge">Checking...</span>
-          ) : dbStatus.ok ? (
-            <span className="vl-badge vl-badge-passed">
-              Connected: {dbStatus.database} ({dbStatus.tableCount} tables)
-            </span>
-          ) : (
-            <span className="vl-badge vl-badge-failed">Disconnected</span>
-          )}
-        </div>
+      <div className="vl-card vl-stack" style={{ width: "100%", maxWidth: "420px" }}>
+        <h1 className="vl-h1">Sign in</h1>
 
         {error && <div className="vl-alert-error">{error}</div>}
 
@@ -122,36 +56,6 @@ export default function LoginPage() {
             Signs you in and automatically links your encrypted repository access token.
           </div>
         </div>
-
-        <hr style={{ border: 0, borderTop: "1px solid var(--border)", width: "100%" }} />
-
-        <form onSubmit={handleSubmit} className="vl-stack">
-          <div className="vl-muted" style={{ fontWeight: 600 }}>
-            Local Development Fallback
-          </div>
-          <label className="vl-label">
-            Workspace Email
-            <input
-              className="vl-input"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-            />
-          </label>
-          <label className="vl-label">
-            Display Name
-            <input
-              className="vl-input"
-              type="text"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-            />
-          </label>
-          <button type="submit" disabled={loading} className="vl-btn">
-            {loading ? "Signing in..." : "Sign In with Email (Dev)"}
-          </button>
-        </form>
       </div>
     </main>
   );

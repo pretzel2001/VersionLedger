@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 interface RemoteRepoItem {
   provider: "github" | "gitlab";
@@ -23,9 +23,29 @@ export function RepositorySelector() {
   const [defaultBranch, setDefaultBranch] = useState("main");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [loadingProvider, setLoadingProvider] = useState<"github" | "gitlab" | null>(
+    null
+  );
   const [error, setError] = useState<string | null>(null);
   const [remoteRepos, setRemoteRepos] = useState<RemoteRepoItem[]>([]);
   const [remoteMessage, setRemoteMessage] = useState<string | null>(null);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [visibilityFilter, setVisibilityFilter] = useState<
+    "all" | "public" | "private"
+  >("all");
+
+  const filteredRepos = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return remoteRepos.filter((r) => {
+      if (visibilityFilter === "public" && r.isPrivate) return false;
+      if (visibilityFilter === "private" && !r.isPrivate) return false;
+      if (!q) return true;
+      return (
+        r.fullPath.toLowerCase().includes(q) ||
+        (r.description ?? "").toLowerCase().includes(q)
+      );
+    });
+  }, [remoteRepos, searchQuery, visibilityFilter]);
 
   async function saveAndOpenRepository(input: {
     provider: "github" | "gitlab";
@@ -88,50 +108,62 @@ export function RepositorySelector() {
 
   async function loadProviderRepos(targetProvider: "github" | "gitlab") {
     setProvider(targetProvider);
+    setLoadingProvider(targetProvider);
     setRemoteMessage(null);
     setError(null);
+    setSearchQuery("");
+    setVisibilityFilter("all");
+
     const endpoint =
       targetProvider === "gitlab"
         ? "/api/gitlab/repositories"
         : "/api/github/repositories";
 
-    const res = await fetch(endpoint);
-    const data = (await res.json()) as {
-      repositories?: Array<{
-        id: number | string;
-        ownerName: string;
-        name: string;
-        fullName?: string;
-        fullPath?: string;
-        defaultBranch: string;
-        description: string | null;
-        isPrivate: boolean;
-        htmlUrl?: string;
-        webUrl?: string;
-      }>;
-      message?: string;
-      error?: string;
-    };
+    try {
+      const res = await fetch(endpoint);
+      const data = (await res.json()) as {
+        repositories?: Array<{
+          id: number | string;
+          ownerName: string;
+          name: string;
+          fullName?: string;
+          fullPath?: string;
+          defaultBranch: string;
+          description: string | null;
+          isPrivate: boolean;
+          htmlUrl?: string;
+          webUrl?: string;
+        }>;
+        message?: string;
+        error?: string;
+      };
 
-    if (!res.ok) {
-      setRemoteMessage(data.error ?? `Failed to load ${targetProvider} repositories`);
-      return;
+      if (!res.ok) {
+        setRemoteMessage(
+          data.error ?? `Failed to load ${targetProvider} repositories`
+        );
+        return;
+      }
+
+      const mapped: RemoteRepoItem[] = (data.repositories ?? []).map((r) => ({
+        provider: targetProvider,
+        id: String(r.id),
+        ownerName: r.ownerName,
+        name: r.name,
+        fullPath: r.fullPath ?? r.fullName ?? `${r.ownerName}/${r.name}`,
+        defaultBranch: r.defaultBranch,
+        description: r.description,
+        isPrivate: r.isPrivate,
+        webUrl: r.webUrl ?? r.htmlUrl ?? "",
+      }));
+
+      setRemoteRepos(mapped);
+      if (data.message) setRemoteMessage(data.message);
+    } catch {
+      setRemoteMessage(`Network error loading ${targetProvider} repositories`);
+    } finally {
+      setLoadingProvider(null);
     }
-
-    const mapped: RemoteRepoItem[] = (data.repositories ?? []).map((r) => ({
-      provider: targetProvider,
-      id: String(r.id),
-      ownerName: r.ownerName,
-      name: r.name,
-      fullPath: r.fullPath ?? r.fullName ?? `${r.ownerName}/${r.name}`,
-      defaultBranch: r.defaultBranch,
-      description: r.description,
-      isPrivate: r.isPrivate,
-      webUrl: r.webUrl ?? r.htmlUrl ?? "",
-    }));
-
-    setRemoteRepos(mapped);
-    if (data.message) setRemoteMessage(data.message);
   }
 
   return (
@@ -146,17 +178,23 @@ export function RepositorySelector() {
         <div className="vl-row">
           <button
             type="button"
+            disabled={loadingProvider !== null}
             onClick={() => loadProviderRepos("github")}
             className="vl-btn"
           >
-            Load from GitHub Token
+            {loadingProvider === "github"
+              ? "Loading GitHub..."
+              : "Load from GitHub Token"}
           </button>
           <button
             type="button"
+            disabled={loadingProvider !== null}
             onClick={() => loadProviderRepos("gitlab")}
             className="vl-btn"
           >
-            Load from GitLab Token
+            {loadingProvider === "gitlab"
+              ? "Loading GitLab..."
+              : "Load from GitLab Token"}
           </button>
         </div>
       </div>
@@ -165,35 +203,99 @@ export function RepositorySelector() {
       {remoteMessage && <div className="vl-muted">{remoteMessage}</div>}
 
       {remoteRepos.length > 0 && (
-        <div className="vl-stack">
-          <div className="vl-muted">
-            Click any repository below to connect and open its analysis page:
-          </div>
-          <div className="vl-row" style={{ justifyContent: "flex-start" }}>
-            {remoteRepos.slice(0, 16).map((r) => (
+        <div className="vl-repo-picker">
+          <div className="vl-repo-picker-toolbar">
+            <input
+              type="search"
+              className="vl-input"
+              style={{ maxWidth: "280px" }}
+              placeholder="Filter repositories..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <div className="vl-row" style={{ gap: "6px" }}>
+              {(["all", "public", "private"] as const).map((tab) => (
+                <button
+                  key={tab}
+                  type="button"
+                  onClick={() => setVisibilityFilter(tab)}
+                  className={`vl-btn ${
+                    visibilityFilter === tab ? "vl-btn-primary" : ""
+                  }`}
+                  style={{ padding: "5px 10px", fontSize: "0.8rem" }}
+                >
+                  {tab === "all"
+                    ? `All (${remoteRepos.length})`
+                    : tab === "public"
+                      ? `Public (${remoteRepos.filter((r) => !r.isPrivate).length})`
+                      : `Private (${remoteRepos.filter((r) => r.isPrivate).length})`}
+                </button>
+              ))}
               <button
-                key={`${r.provider}:${r.id}`}
                 type="button"
-                disabled={submitting}
+                onClick={() => setRemoteRepos([])}
                 className="vl-btn"
-                onClick={() =>
-                  saveAndOpenRepository({
-                    provider: r.provider,
-                    ownerName: r.ownerName,
-                    repositoryName: r.name,
-                    fullPath: r.fullPath,
-                    defaultBranch: r.defaultBranch,
-                    description: r.description,
-                    externalRepositoryId: r.id,
-                    webUrl: r.webUrl || undefined,
-                    isPrivate: r.isPrivate,
-                  })
-                }
+                style={{ padding: "5px 10px", fontSize: "0.8rem" }}
               >
-                <span className="vl-badge">{r.provider}</span> {r.fullPath}{" "}
-                <span className="vl-badge">{r.isPrivate ? "private" : "public"}</span>
+                Close
               </button>
-            ))}
+            </div>
+          </div>
+
+          <div className="vl-repo-picker-list">
+            {filteredRepos.length === 0 ? (
+              <div className="vl-repo-picker-item vl-muted">
+                No repositories match &ldquo;{searchQuery}&rdquo;.
+              </div>
+            ) : (
+              filteredRepos.map((r) => (
+                <div key={`${r.provider}:${r.id}`} className="vl-repo-picker-item">
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div className="vl-row" style={{ justifyContent: "flex-start", gap: "8px" }}>
+                      <strong style={{ fontSize: "0.95rem" }}>
+                        {r.ownerName}/<span style={{ color: "var(--accent)" }}>{r.name}</span>
+                      </strong>
+                      <span
+                        className={`vl-badge ${
+                          r.isPrivate ? "vl-badge-partial" : "vl-badge-passed"
+                        }`}
+                      >
+                        {r.isPrivate ? "Private" : "Public"}
+                      </span>
+                      <span className="vl-badge">{r.provider}</span>
+                    </div>
+                    {r.description && (
+                      <p className="vl-repo-picker-desc">{r.description}</p>
+                    )}
+                    <div className="vl-repo-picker-meta">
+                      <span>
+                        Default branch: <code>{r.defaultBranch}</code>
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={submitting}
+                    className="vl-btn vl-btn-primary"
+                    onClick={() =>
+                      saveAndOpenRepository({
+                        provider: r.provider,
+                        ownerName: r.ownerName,
+                        repositoryName: r.name,
+                        fullPath: r.fullPath,
+                        defaultBranch: r.defaultBranch,
+                        description: r.description,
+                        externalRepositoryId: r.id,
+                        webUrl: r.webUrl || undefined,
+                        isPrivate: r.isPrivate,
+                      })
+                    }
+                  >
+                    {submitting ? "Connecting..." : "Connect"}
+                  </button>
+                </div>
+              ))
+            )}
           </div>
         </div>
       )}
