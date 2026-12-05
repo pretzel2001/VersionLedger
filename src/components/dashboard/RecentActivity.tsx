@@ -13,7 +13,7 @@ export interface RecentRunRow {
 export function RecentActivity({ runs }: { runs: RecentRunRow[] }) {
   if (runs.length === 0) {
     return (
-      <div className="vl-card">
+      <div id="recent-analysis-runs" className="vl-card">
         <h2 className="vl-h2">Recent Analysis Runs</h2>
         <p className="vl-muted">
           No analysis runs yet. Connect a repository and trigger your first commit-pinned analysis.
@@ -23,7 +23,7 @@ export function RecentActivity({ runs }: { runs: RecentRunRow[] }) {
   }
 
   return (
-    <div className="vl-card">
+    <div id="recent-analysis-runs" className="vl-card">
       <h2 className="vl-h2">Recent Analysis Runs</h2>
       <table className="vl-table">
         <thead>

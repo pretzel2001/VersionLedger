@@ -1,3 +1,4 @@
 export function StatusBadge({ status }: { status: string }) {
-  return <span className={`vl-badge vl-badge-${status}`}>{status}</span>;
+  const label = status.replace(/_/g, " ");
+  return <span className={`vl-badge vl-badge-${status}`}>{label}</span>;
 }

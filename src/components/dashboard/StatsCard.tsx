@@ -1,14 +1,18 @@
+import Link from "next/link";
+
 export function StatsCard({
   label,
   value,
   hint,
+  href,
 }: {
   label: string;
   value: string | number;
   hint?: string;
+  href?: string;
 }) {
-  return (
-    <div className="vl-card">
+  const content = (
+    <>
       <div className="vl-muted">{label}</div>
       <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: "4px" }}>
         {value}
@@ -18,6 +22,16 @@ export function StatsCard({
           {hint}
         </div>
       )}
-    </div>
+    </>
   );
+
+  if (href) {
+    return (
+      <Link href={href} className="vl-card vl-card-link">
+        {content}
+      </Link>
+    );
+  }
+
+  return <div className="vl-card">{content}</div>;
 }
