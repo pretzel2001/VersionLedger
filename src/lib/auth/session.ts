@@ -6,6 +6,7 @@ import {
   createWorkspaceWithOwner,
   getUserById,
   getWorkspacesForUser,
+  updateWorkspaceName,
   upsertUser,
 } from "../db/queries/workspace-queries";
 import { AppError, UnauthorizedError } from "../shared/errors";
@@ -110,6 +111,46 @@ export function verifyOAuthStateToken(
   return parsed.mode;
 }
 
+function formatPossessiveWorkspaceName(displayName?: string | null): string {
+  const trimmed = displayName?.trim();
+  if (!trimmed) {
+    return "Personal Workspace";
+  }
+  const suffix = "'s Workspace";
+  const maxBaseLength = 150 - suffix.length;
+  const base =
+    trimmed.length > maxBaseLength
+      ? trimmed.slice(0, maxBaseLength).trimEnd()
+      : trimmed;
+  return `${base}${suffix}`;
+}
+
+async function resolveActiveWorkspaceName(
+  user: { id: string; email: string; displayName: string | null },
+  active: { id: string; name: string; ownerUserId: string }
+): Promise<string> {
+  const trimmedDisplay = user.displayName?.trim();
+  if (active.ownerUserId !== user.id || !trimmedDisplay) {
+    return active.name;
+  }
+
+  const desiredName = formatPossessiveWorkspaceName(trimmedDisplay);
+  const legacyDisplayName = `${trimmedDisplay} Workspace`;
+  const emailPrefix = user.email.split("@")[0]?.trim();
+  const legacyEmailName = emailPrefix ? `${emailPrefix} Workspace` : null;
+
+  if (
+    active.name !== desiredName &&
+    (active.name === legacyDisplayName ||
+      (legacyEmailName !== null && active.name === legacyEmailName))
+  ) {
+    await updateWorkspaceName(active.id, desiredName);
+    return desiredName;
+  }
+
+  return active.name;
+}
+
 export async function createOrResumeUserSession(input: {
   email: string;
   displayName?: string | null;
@@ -124,7 +165,7 @@ export async function createOrResumeUserSession(input: {
   let workspaces = await getWorkspacesForUser(user.id);
   if (workspaces.length === 0) {
     const created = await createWorkspaceWithOwner({
-      name: `${user.displayName ?? "Personal"} Workspace`,
+      name: formatPossessiveWorkspaceName(user.displayName),
       ownerUserId: user.id,
     });
     workspaces = [
@@ -140,6 +181,7 @@ export async function createOrResumeUserSession(input: {
   }
 
   const active = workspaces[0];
+  const workspaceName = await resolveActiveWorkspaceName(user, active);
   const token = encodeSessionToken({
     userId: user.id,
     workspaceId: active.id,
@@ -153,7 +195,7 @@ export async function createOrResumeUserSession(input: {
       email: user.email,
       displayName: user.displayName,
       workspaceId: active.id,
-      workspaceName: active.name,
+      workspaceName,
       role: active.role,
     },
   };
@@ -175,12 +217,14 @@ export async function getSession(): Promise<SessionData | null> {
     workspaces.find((w) => w.id === payload.workspaceId) ?? workspaces[0];
   if (!active) return null;
 
+  const workspaceName = await resolveActiveWorkspaceName(user, active);
+
   return {
     userId: user.id,
     email: user.email,
     displayName: user.displayName,
     workspaceId: active.id,
-    workspaceName: active.name,
+    workspaceName,
     role: active.role,
   };
 }

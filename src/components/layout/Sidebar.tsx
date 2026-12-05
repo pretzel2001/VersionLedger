@@ -11,14 +11,13 @@ const NAV_ITEMS = [
   { href: "/settings/integrations", label: "Integrations" },
 ];
 
-export function Sidebar({ workspaceName }: { workspaceName: string }) {
+export function Sidebar() {
   const pathname = usePathname();
 
   return (
     <aside className="vl-sidebar">
       <div>
         <div className="vl-brand">VersionLedger</div>
-        <div className="vl-brand-sub">{workspaceName}</div>
       </div>
 
       <nav className="vl-nav" aria-label="Main navigation">

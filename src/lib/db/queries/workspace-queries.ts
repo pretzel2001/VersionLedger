@@ -104,6 +104,15 @@ export async function createWorkspaceWithOwner(input: {
   });
 }
 
+export async function updateWorkspaceName(workspaceId: string, name: string) {
+  const [workspace] = await db
+    .update(workspaces)
+    .set({ name })
+    .where(eq(workspaces.id, workspaceId))
+    .returning();
+  return workspace ?? null;
+}
+
 export async function listSafeIntegrationsForWorkspace(workspaceId: string) {
   return db
     .select({

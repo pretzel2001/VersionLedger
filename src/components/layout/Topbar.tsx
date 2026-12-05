@@ -19,8 +19,8 @@ export function Topbar({
 
   return (
     <header className="vl-topbar">
-      <div className="vl-muted">
-        Workspace: <strong style={{ color: "var(--text)" }}>{workspaceName}</strong>
+      <div>
+        <strong style={{ color: "var(--text)" }}>{workspaceName}</strong>
       </div>
       <div className="vl-row">
         <span className="vl-muted">{email}</span>

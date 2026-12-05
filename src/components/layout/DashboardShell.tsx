@@ -12,7 +12,7 @@ export function DashboardShell({
 }) {
   return (
     <div className="vl-shell">
-      <Sidebar workspaceName={workspaceName} />
+      <Sidebar />
       <div className="vl-main">
         <Topbar email={email} workspaceName={workspaceName} />
         <main className="vl-content">{children}</main>
