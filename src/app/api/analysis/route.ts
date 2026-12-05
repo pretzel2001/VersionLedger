@@ -53,6 +53,7 @@ export async function POST(request: Request) {
       refType: body.refType,
       targetSha: body.targetSha,
       baseSha: body.baseSha,
+      generationMode: body.generationMode,
       idempotencyKey: body.idempotencyKey,
       localFiles: body.localFiles,
     });

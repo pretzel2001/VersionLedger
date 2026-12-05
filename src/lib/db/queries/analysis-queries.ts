@@ -322,6 +322,38 @@ export async function insertAnalysisArtifacts(input: {
   });
 }
 
+export async function insertAdditionalDocumentationDraft(input: {
+  analysisRunId: string;
+  contentMarkdown: string;
+  contentHash: string;
+  generatorVersion: string;
+}) {
+  return db.transaction(async (tx) => {
+    const existingDrafts = await tx
+      .select({ draftNumber: documentationDrafts.draftNumber })
+      .from(documentationDrafts)
+      .where(eq(documentationDrafts.analysisRunId, input.analysisRunId))
+      .orderBy(desc(documentationDrafts.draftNumber))
+      .limit(1);
+
+    const nextDraftNumber = (existingDrafts[0]?.draftNumber ?? 0) + 1;
+
+    const [draft] = await tx
+      .insert(documentationDrafts)
+      .values({
+        analysisRunId: input.analysisRunId,
+        draftNumber: nextDraftNumber,
+        contentMarkdown: input.contentMarkdown,
+        contentHash: input.contentHash,
+        generatorVersion: input.generatorVersion,
+        status: "draft",
+      })
+      .returning();
+
+    return draft;
+  });
+}
+
 export async function getAnalysisRunDetail(analysisRunId: string) {
   const run = await getAnalysisRunById(analysisRunId);
   if (!run) return null;

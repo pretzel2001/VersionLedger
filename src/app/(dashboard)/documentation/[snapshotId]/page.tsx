@@ -47,15 +47,22 @@ export default async function SnapshotDetailPage({
       <div className="vl-row">
         <div>
           <h1 className="vl-h1">
-            {detail.repository.ownerName}/{detail.repository.repositoryName} ·{" "}
+            {detail.repository.fullPath} ·{" "}
             {detail.snapshot.versionLabel ?? `v${detail.snapshot.snapshotNumber}`}
           </h1>
           <p className="vl-muted">
             Commit: <code>{detail.commit.sha}</code> · Hash:{" "}
-            <code>{detail.snapshot.contentHash.slice(0, 12)}</code>
+            <code>{detail.snapshot.contentHash.slice(0, 12)}</code> · Generator:{" "}
+            <code>{detail.draft.generatorVersion ?? "deterministic"}</code>
           </p>
         </div>
         <div className="vl-row">
+          <span className="vl-badge">
+            {detail.draft.generatorVersion?.startsWith("ollama:") ||
+            detail.draft.generatorVersion?.startsWith("openrouter:")
+              ? `AI-Generated (${detail.draft.generatorVersion})`
+              : `Parsed (${detail.draft.generatorVersion ?? "deterministic"})`}
+          </span>
           <DocumentationDownload snapshotId={detail.snapshot.id} />
           <Link href="/documentation" className="vl-btn">
             All Snapshots

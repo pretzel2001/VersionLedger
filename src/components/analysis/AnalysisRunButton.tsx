@@ -25,6 +25,12 @@ interface RepoRefItem {
   sha: string;
 }
 
+interface OllamaHealth {
+  reachable: boolean;
+  model: string;
+  modelAvailable: boolean;
+}
+
 export function AnalysisRunButton({
   repositoryId,
   defaultBranch,
@@ -36,6 +42,10 @@ export function AnalysisRunButton({
   const [refs, setRefs] = useState<RepoRefItem[]>([]);
   const [refsWarning, setRefsWarning] = useState<string | null>(null);
   const [hasToken, setHasToken] = useState<boolean | null>(null);
+  const [ollama, setOllama] = useState<OllamaHealth | null>(null);
+  const [generationMode, setGenerationMode] = useState<"deterministic" | "ai">(
+    "deterministic"
+  );
   const [refName, setRefName] = useState(defaultBranch);
   const [targetSha, setTargetSha] = useState("");
   const [baseSha, setBaseSha] = useState("");
@@ -67,6 +77,15 @@ export function AnalysisRunButton({
       .catch(() => {
         // Keep manual branch input fallback
       });
+
+    fetch("/api/health")
+      .then((res) => res.json())
+      .then((data: { ollama?: OllamaHealth | null }) => {
+        if (data.ollama) setOllama(data.ollama);
+      })
+      .catch(() => {
+        // Non-blocking
+      });
   }, [repositoryId, defaultBranch]);
 
   async function handleRun(e: React.FormEvent) {
@@ -82,6 +101,7 @@ export function AnalysisRunButton({
         refType: selectedRef?.refType,
         targetSha: targetSha.trim() || undefined,
         baseSha: baseSha.trim() || undefined,
+        generationMode,
       };
 
       if (useSampleFixture) {
@@ -132,13 +152,28 @@ export function AnalysisRunButton({
             Select a branch or tag — VersionLedger automatically resolves it to its exact commit SHA.
           </p>
         </div>
-        {hasToken !== null && (
-          <span
-            className={`vl-badge ${hasToken ? "vl-badge-passed" : "vl-badge-partial"}`}
-          >
-            {hasToken ? "Provider Token Active (Private + Public)" : "Public Only (No Token)"}
-          </span>
-        )}
+        <div className="vl-row" style={{ gap: "8px" }}>
+          {hasToken !== null && (
+            <span
+              className={`vl-badge ${hasToken ? "vl-badge-passed" : "vl-badge-partial"}`}
+            >
+              {hasToken ? "Provider Token Active" : "Public Only (No Token)"}
+            </span>
+          )}
+          {ollama && (
+            <span
+              className={`vl-badge ${
+                ollama.reachable && ollama.modelAvailable
+                  ? "vl-badge-passed"
+                  : "vl-badge-partial"
+              }`}
+            >
+              {ollama.reachable && ollama.modelAvailable
+                ? `Ollama: ${ollama.model} Ready`
+                : `Ollama: Offline`}
+            </span>
+          )}
+        </div>
       </div>
 
       {error && <div className="vl-alert-error">{error}</div>}
@@ -147,6 +182,35 @@ export function AnalysisRunButton({
           Could not auto-list branches ({refsWarning}). You can still type a branch name or run a local fixture.
         </div>
       )}
+
+      <div className="vl-stack" style={{ gap: "6px" }}>
+        <span className="vl-muted" style={{ fontWeight: 600 }}>
+          Report Generator Mode
+        </span>
+        <div className="vl-row" style={{ justifyContent: "flex-start", gap: "10px" }}>
+          <button
+            type="button"
+            onClick={() => setGenerationMode("deterministic")}
+            className={`vl-btn ${
+              generationMode === "deterministic" ? "vl-btn-primary" : ""
+            }`}
+          >
+            Parsed Only (Deterministic)
+          </button>
+          <button
+            type="button"
+            onClick={() => setGenerationMode("ai")}
+            className={`vl-btn ${generationMode === "ai" ? "vl-btn-primary" : ""}`}
+          >
+            AI-Generated (Ollama · {ollama?.model ?? "qwen2.5:3b"})
+          </button>
+        </div>
+        <span className="vl-muted" style={{ fontSize: "0.78rem" }}>
+          {generationMode === "ai"
+            ? "Saves both the Parsed baseline draft (#1) and the Local Ollama AI draft (#2), falling back safely if Ollama is offline."
+            : "Fast static parser + deterministic Markdown template (zero LLM). You can still generate an AI draft afterward on the run page."}
+        </span>
+      </div>
 
       <div className="vl-grid">
         {refs.length > 0 ? (
@@ -211,7 +275,11 @@ export function AnalysisRunButton({
           disabled={loading}
           className="vl-btn vl-btn-primary"
         >
-          {loading ? "Analysing..." : "Start Analysis Run"}
+          {loading
+            ? generationMode === "ai"
+              ? "Analysing & Generating AI Report..."
+              : "Analysing..."
+            : "Start Analysis Run"}
         </button>
       </div>
     </form>

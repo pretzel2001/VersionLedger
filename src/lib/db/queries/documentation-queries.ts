@@ -76,12 +76,17 @@ export async function getSnapshotById(snapshotId: string) {
       snapshot: documentationSnapshots,
       repository: repositories,
       commit: repositoryCommits,
+      draft: documentationDrafts,
     })
     .from(documentationSnapshots)
     .innerJoin(repositories, eq(documentationSnapshots.repositoryId, repositories.id))
     .innerJoin(
       repositoryCommits,
       eq(documentationSnapshots.commitId, repositoryCommits.id)
+    )
+    .innerJoin(
+      documentationDrafts,
+      eq(documentationSnapshots.draftId, documentationDrafts.id)
     )
     .where(eq(documentationSnapshots.id, snapshotId))
     .limit(1);

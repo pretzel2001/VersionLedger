@@ -26,6 +26,8 @@ export function PublishDraftActions({
     try {
       const res = await fetch(`/api/verification/${analysisRunId}`, {
         method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ draftId: draftId ?? undefined }),
       });
       const data = (await res.json()) as { error?: string };
       if (!res.ok) {

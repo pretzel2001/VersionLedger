@@ -141,6 +141,7 @@ export async function upsertRepositoryCommit(input: {
         authorName: input.authorName ?? undefined,
         authorEmail: input.authorEmail ?? undefined,
         committedAt: input.committedAt ?? undefined,
+        fetchedAt: new Date(),
       },
     })
     .returning();

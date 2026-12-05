@@ -77,6 +77,7 @@ export const createAnalysisRunSchema = z.object({
     .trim()
     .regex(/^[0-9a-f]{40}([0-9a-f]{24})?$/i)
     .optional(),
+  generationMode: z.enum(["deterministic", "ai"]).optional(),
   idempotencyKey: z.string().trim().min(1).max(255).optional(),
   localFiles: z
     .array(
@@ -88,6 +89,12 @@ export const createAnalysisRunSchema = z.object({
     .max(60)
     .optional(),
 });
+
+export const verifyDraftBodySchema = z
+  .object({
+    draftId: uuidSchema.optional(),
+  })
+  .optional();
 
 export const publishSnapshotSchema = z.object({
   analysisRunId: uuidSchema,

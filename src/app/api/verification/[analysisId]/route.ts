@@ -6,10 +6,10 @@ import {
   listVerificationChecksByRun,
   replaceVerificationChecksForRun,
 } from "@/lib/db/queries/verification-queries";
-import { uuidSchema } from "@/lib/security/validation";
+import { uuidSchema, verifyDraftBodySchema } from "@/lib/security/validation";
+import { NotFoundError, toErrorResponse } from "@/lib/shared/errors";
 import type { EvidenceKind, ExtractedEvidence, ExtractedFact } from "@/lib/shared/types";
 import { runVerificationSuite } from "@/lib/verification/verification-runner";
-import { NotFoundError, toErrorResponse } from "@/lib/shared/errors";
 
 export async function GET(
   _request: Request,
@@ -34,7 +34,7 @@ export async function GET(
 }
 
 export async function POST(
-  _request: Request,
+  request: Request,
   context: { params: Promise<{ analysisId: string }> }
 ) {
   try {
@@ -48,12 +48,22 @@ export async function POST(
       analysisId
     );
 
+    let draftId: string | undefined;
+    const rawText = await request.text();
+    if (rawText.trim()) {
+      const parsed = verifyDraftBodySchema.parse(JSON.parse(rawText));
+      draftId = parsed?.draftId;
+    }
+
     const detail = await getAnalysisRunDetail(analysisId);
     if (!detail || detail.drafts.length === 0) {
       throw new NotFoundError("No draft found for this analysis run");
     }
 
-    const latestDraft = detail.drafts[0];
+    const selectedDraft =
+      (draftId ? detail.drafts.find((d) => d.id === draftId) : undefined) ??
+      detail.drafts[0];
+
     const evidence: ExtractedEvidence[] = detail.evidence.map((e) => ({
       key: e.id,
       evidenceType: e.evidenceType as EvidenceKind,
@@ -76,13 +86,13 @@ export async function POST(
     }));
 
     const generated = runVerificationSuite({
-      markdown: latestDraft.contentMarkdown,
+      markdown: selectedDraft.contentMarkdown,
       facts,
       evidence,
     });
 
     const checks = await replaceVerificationChecksForRun(analysisId, generated);
-    return NextResponse.json({ checks });
+    return NextResponse.json({ checks, verifiedDraftId: selectedDraft.id });
   } catch (error) {
     return toErrorResponse(error);
   }

@@ -4,6 +4,7 @@ import {
   createAnalysisRun,
   getAnalysisRunByIdempotencyKey,
   getAnalysisRunDetail,
+  insertAdditionalDocumentationDraft,
   insertAnalysisArtifacts,
   updateAnalysisRunStatus,
   upsertAnalysisStep,
@@ -34,6 +35,7 @@ import { isSafeRepositoryPath } from "../security/validation";
 import { AppError, ValidationError } from "../shared/errors";
 import type { RepositoryFileArtifact } from "../shared/types";
 import { skillRegistry } from "./registry";
+import { runAiDocumentationGenerationSkill } from "./skills/documentation-generation";
 
 export async function runAnalysisWorkflow(input: {
   workspaceId: string;
@@ -52,6 +54,7 @@ export async function runAnalysisWorkflow(input: {
   refType?: "branch" | "tag" | "commit";
   targetSha?: string;
   baseSha?: string;
+  generationMode?: "deterministic" | "ai";
   idempotencyKey?: string;
   localFiles?: Array<{ path: string; content: string }>;
 }) {
@@ -313,28 +316,65 @@ export async function runAnalysisWorkflow(input: {
     }
 
     await updateAnalysisRunStatus(run.id, { currentStep: "generating" });
+    const generationMode = input.generationMode ?? "deterministic";
     const genRes = skillRegistry.documentationGeneration({
       repositoryFullName: input.repository.fullPath,
       commitSha: targetCommit.sha,
+      baseCommitSha: baseCommit?.sha ?? null,
       refName: input.refName ?? input.repository.defaultBranch,
       facts: analysisData.facts,
       evidence: allEvidence,
       impacts,
       skippedFiles: analysisData.skippedFiles,
     });
-    const draftPayload = genRes.data!;
+    const deterministicDraft = genRes.data!;
+
+    let aiDraftPayload:
+      | (ReturnType<typeof skillRegistry.documentationGeneration>["data"] & {
+          fallbackUsed: boolean;
+          durationMs?: number;
+        })
+      | null = null;
+    let aiWarnings: string[] = [];
+
+    if (generationMode === "ai") {
+      const aiRes = await runAiDocumentationGenerationSkill({
+        repositoryFullName: input.repository.fullPath,
+        commitSha: targetCommit.sha,
+        baseCommitSha: baseCommit?.sha ?? null,
+        refName: input.refName ?? input.repository.defaultBranch,
+        facts: analysisData.facts,
+        evidence: allEvidence,
+        impacts,
+        skippedFiles: analysisData.skippedFiles,
+      });
+      aiDraftPayload = aiRes.data ?? null;
+      aiWarnings = aiRes.warnings;
+    }
+
+    const activeDraftForVerification =
+      aiDraftPayload && !aiDraftPayload.fallbackUsed
+        ? aiDraftPayload
+        : deterministicDraft;
 
     await upsertAnalysisStep({
       analysisRunId: run.id,
       stepKey: "generating",
       status: "completed",
-      outputSummary: { contentHash: draftPayload.contentHash },
+      outputSummary: {
+        generationMode,
+        contentHash: activeDraftForVerification.contentHash,
+        generatorVersion: activeDraftForVerification.generatorVersion,
+        fallbackUsed: aiDraftPayload?.fallbackUsed ?? false,
+        warnings: aiWarnings,
+        durationMs: aiDraftPayload?.durationMs ?? null,
+      },
       completedAt: new Date(),
     });
 
     await updateAnalysisRunStatus(run.id, { currentStep: "verifying" });
     const verifyRes = skillRegistry.documentationVerification({
-      markdown: draftPayload.contentMarkdown,
+      markdown: activeDraftForVerification.contentMarkdown,
       facts: analysisData.facts,
       evidence: allEvidence,
     });
@@ -347,8 +387,17 @@ export async function runAnalysisWorkflow(input: {
       evidence: allEvidence,
       facts: analysisData.facts,
       impacts,
-      draft: draftPayload,
+      draft: deterministicDraft,
     });
+
+    if (aiDraftPayload && !aiDraftPayload.fallbackUsed) {
+      await insertAdditionalDocumentationDraft({
+        analysisRunId: run.id,
+        contentMarkdown: aiDraftPayload.contentMarkdown,
+        contentHash: aiDraftPayload.contentHash,
+        generatorVersion: aiDraftPayload.generatorVersion,
+      });
+    }
 
     await replaceVerificationChecksForRun(run.id, checks);
 

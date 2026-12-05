@@ -2,8 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AnalysisTimeline } from "@/components/analysis/AnalysisTimeline";
 import { ChangeImpactPanel } from "@/components/analysis/ChangeImpactPanel";
-import { PublishDraftActions } from "@/components/analysis/PublishDraftActions";
-import { DocumentationViewer } from "@/components/documentation/DocumentationViewer";
+import { DraftSwitcherPanel } from "@/components/analysis/DraftSwitcherPanel";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { EvidencePanel } from "@/components/verification/EvidencePanel";
 import { VerificationResultsList } from "@/components/verification/VerificationResultsList";
@@ -35,18 +34,21 @@ export default async function AnalysisDetailPage({
     notFound();
   }
 
-  const latestDraft = detail.drafts[0] ?? null;
-  const renderedHtml = latestDraft
-    ? renderSafeMarkdownToHtml(latestDraft.contentMarkdown)
-    : "<p>No draft generated.</p>";
+  const draftOptions = detail.drafts.map((d) => ({
+    id: d.id,
+    draftNumber: d.draftNumber,
+    generatorVersion: d.generatorVersion,
+    status: d.status,
+    createdAt: d.createdAt.toISOString(),
+    renderedHtml: renderSafeMarkdownToHtml(d.contentMarkdown),
+  }));
 
   return (
     <div className="vl-stack">
       <div className="vl-row">
         <div>
           <h1 className="vl-h1">
-            Analysis Run · {detail.repository.ownerName}/
-            {detail.repository.repositoryName}
+            Analysis Run · {detail.repository.fullPath}
           </h1>
           <p className="vl-muted">
             Commit: <code>{detail.targetCommit?.sha ?? "unknown"}</code>
@@ -67,9 +69,9 @@ export default async function AnalysisDetailPage({
         <div className="vl-alert-error">{detail.run.errorSummary}</div>
       )}
 
-      <PublishDraftActions
+      <DraftSwitcherPanel
         analysisRunId={detail.run.id}
-        draftId={latestDraft?.id ?? null}
+        drafts={draftOptions}
         hasFailedChecks={detail.checks.some((c) => c.status === "failed")}
         alreadyCompleted={detail.run.status === "completed"}
       />
@@ -78,11 +80,6 @@ export default async function AnalysisDetailPage({
       <AnalysisTimeline steps={detail.steps} />
       <ChangeImpactPanel impacts={detail.impacts} />
       <EvidencePanel evidence={detail.evidence} />
-
-      <div className="vl-stack">
-        <h2 className="vl-h2">Generated Documentation Draft</h2>
-        <DocumentationViewer renderedHtml={renderedHtml} />
-      </div>
     </div>
   );
 }
