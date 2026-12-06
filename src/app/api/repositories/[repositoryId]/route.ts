@@ -9,6 +9,7 @@ import {
   listRefsByRepository,
   updateRepository,
 } from "@/lib/db/queries/repository-queries";
+import { createAuditLog } from "@/lib/db/queries/workspace-queries";
 import { uuidSchema } from "@/lib/security/validation";
 import { toErrorResponse } from "@/lib/shared/errors";
 
@@ -89,7 +90,7 @@ export async function DELETE(
     const { repositoryId } = await context.params;
     uuidSchema.parse(repositoryId);
 
-    await requireRepositoryAccess(
+    const existing = await requireRepositoryAccess(
       session.userId,
       session.workspaceId,
       repositoryId
@@ -97,6 +98,15 @@ export async function DELETE(
 
     const repository = await updateRepository(repositoryId, session.workspaceId, {
       isActive: false,
+    });
+
+    await createAuditLog({
+      workspaceId: session.workspaceId,
+      actorUserId: session.userId,
+      action: "repository.removed",
+      entityType: "repository",
+      entityId: repositoryId,
+      details: { fullPath: existing.fullPath, provider: existing.provider },
     });
 
     return NextResponse.json({ repository });

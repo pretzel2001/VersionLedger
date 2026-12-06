@@ -1,4 +1,8 @@
+"use client";
+
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { StatusBadge } from "../shared/StatusBadge";
 
 export interface RepositoryListItem {
@@ -14,6 +18,30 @@ export interface RepositoryListItem {
 }
 
 export function RepositoryCard({ repo }: { repo: RepositoryListItem }) {
+  const router = useRouter();
+  const [removing, setRemoving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleRemove() {
+    setRemoving(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/repositories/${repo.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setError(data.error ?? "Failed to remove repository");
+        return;
+      }
+      router.refresh();
+    } catch {
+      setError("Network error removing repository");
+    } finally {
+      setRemoving(false);
+    }
+  }
+
   return (
     <div className="vl-card vl-stack">
       <div className="vl-row">
@@ -31,13 +59,24 @@ export function RepositoryCard({ repo }: { repo: RepositoryListItem }) {
       <p className="vl-muted" style={{ margin: 0 }}>
         {repo.description ?? "No repository description"}
       </p>
+      {error && <div className="vl-alert-error">{error}</div>}
       <div className="vl-row">
         <span className="vl-muted">
           Branch: <code>{repo.defaultBranch ?? "main"}</code>
         </span>
-        <Link href={`/repositories/${repo.id}`} className="vl-btn">
-          Open & Analyse
-        </Link>
+        <div className="vl-row" style={{ gap: "8px" }}>
+          <Link href={`/repositories/${repo.id}`} className="vl-btn">
+            Open & Analyse
+          </Link>
+          <button
+            type="button"
+            onClick={handleRemove}
+            disabled={removing}
+            className="vl-btn vl-btn-danger"
+          >
+            {removing ? "Removing..." : "Remove"}
+          </button>
+        </div>
       </div>
     </div>
   );

@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { StatusBadge } from "../shared/StatusBadge";
+import { ToastMessage } from "../shared/ToastMessage";
 
 export function TeamsNotificationSender({
   snapshotId,
@@ -69,7 +70,11 @@ export function TeamsNotificationSender({
     <div className="vl-card vl-stack">
       <h2 className="vl-h2">Microsoft Teams Notification</h2>
       {error && <div className="vl-alert-error">{error}</div>}
-      {success && <div className="vl-alert-success">{success}</div>}
+      <ToastMessage
+        message={success}
+        variant="success"
+        onDismiss={() => setSuccess(null)}
+      />
 
       {enabledMappings.length === 0 ? (
         <p className="vl-muted">

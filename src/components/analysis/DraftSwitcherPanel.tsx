@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DocumentationViewer } from "../documentation/DocumentationViewer";
+import { ToastMessage } from "../shared/ToastMessage";
 import { PublishDraftActions } from "./PublishDraftActions";
 
 export interface DraftOption {
@@ -115,7 +116,11 @@ export function DraftSwitcherPanel({
         </div>
 
         {aiError && <div className="vl-alert-error">{aiError}</div>}
-        {aiSuccess && <div className="vl-alert-success">{aiSuccess}</div>}
+        <ToastMessage
+          message={aiSuccess}
+          variant="success"
+          onDismiss={() => setAiSuccess(null)}
+        />
 
         {drafts.length > 0 && (
           <div className="vl-row" style={{ justifyContent: "flex-start", gap: "8px" }}>

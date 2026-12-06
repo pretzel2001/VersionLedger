@@ -17,7 +17,14 @@ export default async function RepositoriesPage() {
         </p>
       </div>
 
-      <RepositorySelector />
+      <RepositorySelector
+        connectedRepos={repositories.map((repo) => ({
+          id: repo.id,
+          provider: repo.provider,
+          externalRepositoryId: repo.externalRepositoryId,
+          fullPath: repo.fullPath,
+        }))}
+      />
 
       {repositories.length === 0 ? (
         <EmptyState

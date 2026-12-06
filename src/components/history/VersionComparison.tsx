@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import {
   buildSplitRows,
   computeLineDiff,
@@ -27,6 +28,7 @@ export function VersionComparison({
 }: {
   snapshots: SnapshotCompareOption[];
 }) {
+  const router = useRouter();
   const [baseId, setBaseId] = useState(
     snapshots[1]?.id ?? snapshots[0]?.id ?? ""
   );
@@ -47,8 +49,12 @@ export function VersionComparison({
     setError(null);
     try {
       const [bRes, hRes] = await Promise.all([
-        fetch(`/api/documentation/${targetBaseId}`).then((r) => r.json()),
-        fetch(`/api/documentation/${targetHeadId}`).then((r) => r.json()),
+        fetch(`/api/documentation/${targetBaseId}`, { cache: "no-store" }).then(
+          (r) => r.json()
+        ),
+        fetch(`/api/documentation/${targetHeadId}`, { cache: "no-store" }).then(
+          (r) => r.json()
+        ),
       ]);
       if (bRes.error || hRes.error) {
         setError(bRes.error ?? hRes.error ?? "Failed to load snapshots");
@@ -63,20 +69,21 @@ export function VersionComparison({
     }
   }
 
-  useEffect(() => {
-    if (baseId && headId) {
-      void loadDiff(baseId, headId);
-    }
-    // Initial comparison load
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
   function handleSwap() {
     const nextBase = headId;
     const nextHead = baseId;
     setBaseId(nextBase);
     setHeadId(nextHead);
-    void loadDiff(nextBase, nextHead);
+    setBaseMd(null);
+    setHeadMd(null);
+    setError(null);
+  }
+
+  async function handleRefreshDiff() {
+    router.refresh();
+    if (baseMd !== null || headMd !== null) {
+      await loadDiff(baseId, headId);
+    }
   }
 
   const diff = useMemo(() => {
@@ -164,7 +171,9 @@ export function VersionComparison({
             value={baseId}
             onChange={(e) => {
               setBaseId(e.target.value);
-              void loadDiff(e.target.value, headId);
+              setBaseMd(null);
+              setHeadMd(null);
+              setError(null);
             }}
           >
             {snapshots.map((s) => (
@@ -193,7 +202,9 @@ export function VersionComparison({
             value={headId}
             onChange={(e) => {
               setHeadId(e.target.value);
-              void loadDiff(baseId, e.target.value);
+              setBaseMd(null);
+              setHeadMd(null);
+              setError(null);
             }}
           >
             {snapshots.map((s) => (
@@ -204,14 +215,45 @@ export function VersionComparison({
           </select>
         </label>
 
-        <div style={{ display: "flex", alignItems: "flex-end", paddingTop: "20px" }}>
+        <div
+          style={{
+            display: "flex",
+            alignItems: "flex-end",
+            gap: "8px",
+            paddingTop: "20px",
+          }}
+        >
           <button
             type="button"
             onClick={() => loadDiff(baseId, headId)}
-            disabled={loading || snapshots.length === 0}
+            disabled={loading || !baseId || !headId}
             className="vl-btn vl-btn-primary"
           >
-            {loading ? "Diffing..." : "Refresh Diff"}
+            {loading ? "Comparing..." : "Compare Diff"}
+          </button>
+          <button
+            type="button"
+            onClick={handleRefreshDiff}
+            disabled={loading || snapshots.length === 0}
+            title="Refresh diff"
+            aria-label="Refresh diff"
+            className="vl-btn vl-icon-btn"
+          >
+            <svg
+              width="16"
+              height="16"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className={loading ? "vl-spin" : undefined}
+              aria-hidden="true"
+            >
+              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
+              <path d="M21 3v5h-5" />
+            </svg>
           </button>
         </div>
       </div>

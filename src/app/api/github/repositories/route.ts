@@ -26,7 +26,7 @@ export async function GET() {
         repositories: [],
         hasToken: false,
         message:
-          "No GitHub token connected yet. Connect GitHub OAuth or save a Personal Access Token in Settings -> Integrations to load public and private repositories.",
+          "No GitHub OAuth account connected yet. Connect via GitHub OAuth in Settings -> Integrations to load public and private repositories.",
       });
     }
 

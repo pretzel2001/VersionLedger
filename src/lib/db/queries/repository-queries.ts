@@ -8,7 +8,12 @@ export async function listRepositoriesByWorkspace(workspaceId: string) {
   return db
     .select()
     .from(repositories)
-    .where(eq(repositories.workspaceId, workspaceId))
+    .where(
+      and(
+        eq(repositories.workspaceId, workspaceId),
+        eq(repositories.isActive, true)
+      )
+    )
     .orderBy(desc(repositories.updatedAt));
 }
 

@@ -26,7 +26,7 @@ export async function GET() {
         repositories: [],
         hasToken: false,
         message:
-          "No GitLab token connected yet. Connect GitLab OAuth or save a GitLab Personal Access Token in Settings -> Integrations.",
+          "No GitLab OAuth account connected yet. Connect via GitLab OAuth in Settings -> Integrations.",
       });
     }
 

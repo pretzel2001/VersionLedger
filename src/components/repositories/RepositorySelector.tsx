@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import { ToastMessage } from "../shared/ToastMessage";
 
 interface RemoteRepoItem {
   provider: "github" | "gitlab";
@@ -15,7 +17,18 @@ interface RemoteRepoItem {
   webUrl: string;
 }
 
-export function RepositorySelector() {
+export interface ConnectedRepoSummary {
+  id: string;
+  provider: string;
+  externalRepositoryId: string;
+  fullPath: string;
+}
+
+export function RepositorySelector({
+  connectedRepos = [],
+}: {
+  connectedRepos?: ConnectedRepoSummary[];
+}) {
   const router = useRouter();
   const [provider, setProvider] = useState<"github" | "gitlab">("github");
   const [ownerName, setOwnerName] = useState("");
@@ -23,10 +36,12 @@ export function RepositorySelector() {
   const [defaultBranch, setDefaultBranch] = useState("main");
   const [description, setDescription] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [removingKey, setRemovingKey] = useState<string | null>(null);
   const [loadingProvider, setLoadingProvider] = useState<"github" | "gitlab" | null>(
     null
   );
   const [error, setError] = useState<string | null>(null);
+  const [toastSuccess, setToastSuccess] = useState<string | null>(null);
   const [remoteRepos, setRemoteRepos] = useState<RemoteRepoItem[]>([]);
   const [remoteMessage, setRemoteMessage] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState("");
@@ -46,6 +61,17 @@ export function RepositorySelector() {
       );
     });
   }, [remoteRepos, searchQuery, visibilityFilter]);
+
+  function findConnectedMatch(r: RemoteRepoItem): ConnectedRepoSummary | null {
+    return (
+      connectedRepos.find(
+        (c) =>
+          c.provider === r.provider &&
+          (c.externalRepositoryId === r.id ||
+            c.fullPath.toLowerCase() === r.fullPath.toLowerCase())
+      ) ?? null
+    );
+  }
 
   async function saveAndOpenRepository(input: {
     provider: "github" | "gitlab";
@@ -91,6 +117,41 @@ export function RepositorySelector() {
       setError("Network error saving repository");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleRemoveFromPicker(
+    r: RemoteRepoItem,
+    connectedMatch: ConnectedRepoSummary | null
+  ) {
+    const key = `${r.provider}:${r.id}`;
+    if (!connectedMatch) {
+      setRemoteRepos((prev) =>
+        prev.filter((item) => !(item.provider === r.provider && item.id === r.id))
+      );
+      return;
+    }
+
+    setRemovingKey(key);
+    setError(null);
+    try {
+      const res = await fetch(`/api/repositories/${connectedMatch.id}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        const data = (await res.json()) as { error?: string };
+        setError(data.error ?? `Failed to remove ${r.fullPath}`);
+        return;
+      }
+      setRemoteRepos((prev) =>
+        prev.filter((item) => !(item.provider === r.provider && item.id === r.id))
+      );
+      setToastSuccess(`Removed ${r.fullPath} from workspace.`);
+      router.refresh();
+    } catch {
+      setError(`Network error removing ${r.fullPath}`);
+    } finally {
+      setRemovingKey(null);
     }
   }
 
@@ -201,6 +262,11 @@ export function RepositorySelector() {
 
       {error && <div className="vl-alert-error">{error}</div>}
       {remoteMessage && <div className="vl-muted">{remoteMessage}</div>}
+      <ToastMessage
+        message={toastSuccess}
+        variant="success"
+        onDismiss={() => setToastSuccess(null)}
+      />
 
       {remoteRepos.length > 0 && (
         <div className="vl-repo-picker">
@@ -248,53 +314,85 @@ export function RepositorySelector() {
                 No repositories match &ldquo;{searchQuery}&rdquo;.
               </div>
             ) : (
-              filteredRepos.map((r) => (
-                <div key={`${r.provider}:${r.id}`} className="vl-repo-picker-item">
-                  <div style={{ minWidth: 0, flex: 1 }}>
-                    <div className="vl-row" style={{ justifyContent: "flex-start", gap: "8px" }}>
-                      <strong style={{ fontSize: "0.95rem" }}>
-                        {r.ownerName}/<span style={{ color: "var(--accent)" }}>{r.name}</span>
-                      </strong>
-                      <span
-                        className={`vl-badge ${
-                          r.isPrivate ? "vl-badge-partial" : "vl-badge-passed"
-                        }`}
-                      >
-                        {r.isPrivate ? "Private" : "Public"}
-                      </span>
-                      <span className="vl-badge">{r.provider}</span>
+              filteredRepos.map((r) => {
+                const itemKey = `${r.provider}:${r.id}`;
+                const connectedMatch = findConnectedMatch(r);
+                const isRemoving = removingKey === itemKey;
+                return (
+                  <div key={itemKey} className="vl-repo-picker-item">
+                    <div style={{ minWidth: 0, flex: 1 }}>
+                      <div className="vl-row" style={{ justifyContent: "flex-start", gap: "8px" }}>
+                        <strong style={{ fontSize: "0.95rem" }}>
+                          {r.ownerName}/<span style={{ color: "var(--accent)" }}>{r.name}</span>
+                        </strong>
+                        <span
+                          className={`vl-badge ${
+                            r.isPrivate ? "vl-badge-partial" : "vl-badge-passed"
+                          }`}
+                        >
+                          {r.isPrivate ? "Private" : "Public"}
+                        </span>
+                        <span className="vl-badge">{r.provider}</span>
+                        {connectedMatch && (
+                          <span className="vl-badge vl-badge-active">Connected</span>
+                        )}
+                      </div>
+                      {r.description && (
+                        <p className="vl-repo-picker-desc">{r.description}</p>
+                      )}
+                      <div className="vl-repo-picker-meta">
+                        <span>
+                          Default branch: <code>{r.defaultBranch}</code>
+                        </span>
+                      </div>
                     </div>
-                    {r.description && (
-                      <p className="vl-repo-picker-desc">{r.description}</p>
-                    )}
-                    <div className="vl-repo-picker-meta">
-                      <span>
-                        Default branch: <code>{r.defaultBranch}</code>
-                      </span>
+                    <div className="vl-row" style={{ gap: "8px" }}>
+                      {connectedMatch ? (
+                        <Link
+                          href={`/repositories/${connectedMatch.id}`}
+                          className="vl-btn"
+                        >
+                          Open
+                        </Link>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={submitting || isRemoving}
+                          className="vl-btn vl-btn-primary"
+                          onClick={() =>
+                            saveAndOpenRepository({
+                              provider: r.provider,
+                              ownerName: r.ownerName,
+                              repositoryName: r.name,
+                              fullPath: r.fullPath,
+                              defaultBranch: r.defaultBranch,
+                              description: r.description,
+                              externalRepositoryId: r.id,
+                              webUrl: r.webUrl || undefined,
+                              isPrivate: r.isPrivate,
+                            })
+                          }
+                        >
+                          {submitting ? "Connecting..." : "Connect"}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        disabled={submitting || isRemoving}
+                        className="vl-btn vl-btn-danger"
+                        title={
+                          connectedMatch
+                            ? "Remove repository from workspace"
+                            : "Remove from loaded list"
+                        }
+                        onClick={() => handleRemoveFromPicker(r, connectedMatch)}
+                      >
+                        {isRemoving ? "Removing..." : "Remove"}
+                      </button>
                     </div>
                   </div>
-                  <button
-                    type="button"
-                    disabled={submitting}
-                    className="vl-btn vl-btn-primary"
-                    onClick={() =>
-                      saveAndOpenRepository({
-                        provider: r.provider,
-                        ownerName: r.ownerName,
-                        repositoryName: r.name,
-                        fullPath: r.fullPath,
-                        defaultBranch: r.defaultBranch,
-                        description: r.description,
-                        externalRepositoryId: r.id,
-                        webUrl: r.webUrl || undefined,
-                        isPrivate: r.isPrivate,
-                      })
-                    }
-                  >
-                    {submitting ? "Connecting..." : "Connect"}
-                  </button>
-                </div>
-              ))
+                );
+              })
             )}
           </div>
         </div>

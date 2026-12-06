@@ -16,10 +16,6 @@ export default async function DashboardPage() {
   ]);
 
   const activeRepos = repos.filter((r) => r.isActive);
-  const repositoryHref =
-    activeRepos.length === 1
-      ? `/repositories/${activeRepos[0].id}`
-      : "/repositories";
   const awaitingReview = runs.filter((r) => r.status === "awaiting_review").length;
 
   return (
@@ -36,7 +32,7 @@ export default async function DashboardPage() {
           label="Repositories"
           value={activeRepos.length}
           hint="Active in workspace"
-          href={repositoryHref}
+          href="/repositories"
         />
         <StatsCard
           label="Analysis Runs"
