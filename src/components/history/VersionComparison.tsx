@@ -7,6 +7,8 @@ import {
   computeLineDiff,
   type DiffLine,
 } from "@/lib/documentation/line-diff";
+import { HistoryIcon, RefreshIcon } from "../shared/Icons";
+import { ToastMessage } from "../shared/ToastMessage";
 
 export interface SnapshotCompareOption {
   id: string;
@@ -229,7 +231,8 @@ export function VersionComparison({
             disabled={loading || !baseId || !headId}
             className="vl-btn vl-btn-primary"
           >
-            {loading ? "Comparing..." : "Compare Diff"}
+            <HistoryIcon size={14} />
+            <span>{loading ? "Comparing..." : "Compare Diff"}</span>
           </button>
           <button
             type="button"
@@ -239,26 +242,16 @@ export function VersionComparison({
             aria-label="Refresh diff"
             className="vl-btn vl-icon-btn"
           >
-            <svg
-              width="16"
-              height="16"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={loading ? "vl-spin" : undefined}
-              aria-hidden="true"
-            >
-              <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8" />
-              <path d="M21 3v5h-5" />
-            </svg>
+            <RefreshIcon size={16} className={loading ? "vl-spin" : undefined} />
           </button>
         </div>
       </div>
 
-      {error && <div className="vl-alert-error">{error}</div>}
+      <ToastMessage
+        message={error}
+        variant="error"
+        onDismiss={() => setError(null)}
+      />
 
       {diff && (
         <div className="vl-diff-box">

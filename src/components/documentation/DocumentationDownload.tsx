@@ -1,3 +1,5 @@
+import { DownloadIcon } from "../shared/Icons";
+
 export function DocumentationDownload({ snapshotId }: { snapshotId: string }) {
   return (
     <div className="vl-row" style={{ gap: "8px" }}>
@@ -5,13 +7,15 @@ export function DocumentationDownload({ snapshotId }: { snapshotId: string }) {
         href={`/api/documentation/${snapshotId}/download`}
         className="vl-btn"
       >
-        Download Markdown (.md)
+        <DownloadIcon size={15} />
+        <span>Download Markdown (.md)</span>
       </a>
       <a
         href={`/api/documentation/${snapshotId}/download?format=pdf`}
         className="vl-btn vl-btn-primary"
       >
-        Download PDF (.pdf)
+        <DownloadIcon size={15} />
+        <span>Download PDF (.pdf)</span>
       </a>
     </div>
   );

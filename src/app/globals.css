@@ -11,6 +11,48 @@
   --warning: #f59e0b;
   --danger: #ef4444;
   --radius: 10px;
+  --badge-passed-text: #86efac;
+  --badge-failed-text: #fca5a5;
+  --badge-partial-text: #fcd34d;
+  --alert-error-text: #fecaca;
+  --alert-success-text: #bbf7d0;
+  --toast-success-bg: #0f2419;
+  --toast-success-text: #bbf7d0;
+  --toast-error-bg: #271217;
+  --toast-error-text: #fecaca;
+  --diff-empty-bg: rgba(15, 23, 42, 0.55);
+  --diff-hunk-text: #7dd3fc;
+  --diff-add-stat: #4ade80;
+  --diff-del-stat: #f87171;
+  --shadow-popover: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme="light"] {
+  --bg: #f8fafc;
+  --surface: #ffffff;
+  --surface-alt: #f1f5f9;
+  --border: #cbd5e1;
+  --text: #0f172a;
+  --muted: #475569;
+  --accent: #0284c7;
+  --accent-strong: #0369a1;
+  --success: #16a34a;
+  --warning: #d97706;
+  --danger: #dc2626;
+  --badge-passed-text: #15803d;
+  --badge-failed-text: #b91c1c;
+  --badge-partial-text: #b45309;
+  --alert-error-text: #991b1b;
+  --alert-success-text: #166534;
+  --toast-success-bg: #ecfdf5;
+  --toast-success-text: #166534;
+  --toast-error-bg: #fef2f2;
+  --toast-error-text: #991b1b;
+  --diff-empty-bg: #f1f5f9;
+  --diff-hunk-text: #0369a1;
+  --diff-add-stat: #15803d;
+  --diff-del-stat: #b91c1c;
+  --shadow-popover: 0 14px 32px rgba(15, 23, 42, 0.14);
 }
 
 * {
@@ -23,7 +65,7 @@ body {
   padding: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   line-height: 1.5;
   scroll-behavior: smooth;
 }
@@ -39,7 +81,7 @@ a:hover {
 
 code,
 pre {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
 .vl-shell {
@@ -64,6 +106,9 @@ pre {
 }
 
 .vl-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   font-size: 1.1rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -82,6 +127,9 @@ pre {
 }
 
 .vl-nav a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   padding: 8px 12px;
   border-radius: 8px;
   color: var(--muted);
@@ -273,7 +321,7 @@ pre {
 .vl-badge-sent {
   border-color: rgba(34, 197, 94, 0.45);
   background: rgba(34, 197, 94, 0.14);
-  color: #86efac;
+  color: var(--badge-passed-text);
 }
 
 .vl-badge-failed,
@@ -281,7 +329,7 @@ pre {
 .vl-badge-revoked {
   border-color: rgba(239, 68, 68, 0.45);
   background: rgba(239, 68, 68, 0.14);
-  color: #fca5a5;
+  color: var(--badge-failed-text);
 }
 
 .vl-badge-partial,
@@ -291,7 +339,7 @@ pre {
 .vl-badge-pending {
   border-color: rgba(245, 158, 11, 0.45);
   background: rgba(245, 158, 11, 0.14);
-  color: #fcd34d;
+  color: var(--badge-partial-text);
 }
 
 .vl-table {
@@ -346,7 +394,7 @@ pre {
   border-radius: 8px;
   border: 1px solid rgba(239, 68, 68, 0.45);
   background: rgba(239, 68, 68, 0.12);
-  color: #fecaca;
+  color: var(--alert-error-text);
   font-size: 0.875rem;
 }
 
@@ -355,7 +403,7 @@ pre {
   border-radius: 8px;
   border: 1px solid rgba(34, 197, 94, 0.45);
   background: rgba(34, 197, 94, 0.12);
-  color: #bbf7d0;
+  color: var(--alert-success-text);
   font-size: 0.875rem;
 }
 
@@ -448,17 +496,17 @@ pre {
 }
 
 .vl-diff-add-stat {
-  color: #4ade80;
+  color: var(--diff-add-stat);
 }
 
 .vl-diff-del-stat {
-  color: #f87171;
+  color: var(--diff-del-stat);
 }
 
 .vl-diff-table {
   width: 100%;
   border-collapse: collapse;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: 0.82rem;
   line-height: 1.5;
   table-layout: fixed;
@@ -491,7 +539,7 @@ pre {
 
 .vl-diff-row-hunk {
   background: rgba(56, 189, 248, 0.12);
-  color: #7dd3fc;
+  color: var(--diff-hunk-text);
 }
 
 .vl-diff-row-add {
@@ -501,7 +549,7 @@ pre {
 .vl-diff-row-add .vl-diff-ln,
 .vl-diff-row-add .vl-diff-sigil {
   background: rgba(34, 197, 94, 0.22);
-  color: #86efac;
+  color: var(--badge-passed-text);
 }
 
 .vl-diff-row-del {
@@ -511,11 +559,11 @@ pre {
 .vl-diff-row-del .vl-diff-ln,
 .vl-diff-row-del .vl-diff-sigil {
   background: rgba(239, 68, 68, 0.22);
-  color: #fca5a5;
+  color: var(--badge-failed-text);
 }
 
 .vl-diff-cell-empty {
-  background: rgba(15, 23, 42, 0.55);
+  background: var(--diff-empty-bg);
 }
 
 .vl-diff-split-sep {
@@ -543,14 +591,14 @@ pre {
 
 .vl-toast-success {
   border-color: rgba(34, 197, 94, 0.55);
-  background: #0f2419;
-  color: #bbf7d0;
+  background: var(--toast-success-bg);
+  color: var(--toast-success-text);
 }
 
 .vl-toast-error {
   border-color: rgba(239, 68, 68, 0.55);
-  background: #271217;
-  color: #fecaca;
+  background: var(--toast-error-bg);
+  color: var(--toast-error-text);
 }
 
 .vl-toast-close {
@@ -594,4 +642,76 @@ pre {
   to {
     transform: rotate(360deg);
   }
+}
+
+.vl-account-wrap {
+  position: relative;
+}
+
+.vl-account-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  cursor: pointer;
+  overflow: hidden;
+  transition: border-color 0.15s ease;
+}
+
+.vl-account-trigger:hover {
+  border-color: var(--accent);
+}
+
+.vl-avatar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.vl-account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  width: 280px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-popover);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.vl-account-menu-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.vl-account-avatar-lg {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  overflow: hidden;
+}
+
+.vl-account-divider {
+  height: 1px;
+  background: var(--border);
 }

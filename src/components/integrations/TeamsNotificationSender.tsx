@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { SendIcon } from "../shared/Icons";
 import { StatusBadge } from "../shared/StatusBadge";
 import { ToastMessage } from "../shared/ToastMessage";
 
@@ -100,7 +101,8 @@ export function TeamsNotificationSender({
             onClick={handleSend}
             className="vl-btn vl-btn-primary"
           >
-            {sending ? "Sending..." : "Approve & Send to Teams"}
+            <SendIcon size={14} />
+            <span>{sending ? "Sending..." : "Approve & Send to Teams"}</span>
           </button>
         </div>
       )}

@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
+import {
+  ArrowRightIcon,
+  PlusIcon,
+  RefreshIcon,
+  TrashIcon,
+} from "../shared/Icons";
 import { ToastMessage } from "../shared/ToastMessage";
 
 interface RemoteRepoItem {
@@ -243,9 +249,15 @@ export function RepositorySelector({
             onClick={() => loadProviderRepos("github")}
             className="vl-btn"
           >
-            {loadingProvider === "github"
-              ? "Loading GitHub..."
-              : "Load from GitHub Token"}
+            <RefreshIcon
+              size={14}
+              className={loadingProvider === "github" ? "vl-spin" : undefined}
+            />
+            <span>
+              {loadingProvider === "github"
+                ? "Loading GitHub..."
+                : "Load from GitHub Token"}
+            </span>
           </button>
           <button
             type="button"
@@ -253,14 +265,24 @@ export function RepositorySelector({
             onClick={() => loadProviderRepos("gitlab")}
             className="vl-btn"
           >
-            {loadingProvider === "gitlab"
-              ? "Loading GitLab..."
-              : "Load from GitLab Token"}
+            <RefreshIcon
+              size={14}
+              className={loadingProvider === "gitlab" ? "vl-spin" : undefined}
+            />
+            <span>
+              {loadingProvider === "gitlab"
+                ? "Loading GitLab..."
+                : "Load from GitLab Token"}
+            </span>
           </button>
         </div>
       </div>
 
-      {error && <div className="vl-alert-error">{error}</div>}
+      <ToastMessage
+        message={error}
+        variant="error"
+        onDismiss={() => setError(null)}
+      />
       {remoteMessage && <div className="vl-muted">{remoteMessage}</div>}
       <ToastMessage
         message={toastSuccess}
@@ -352,7 +374,8 @@ export function RepositorySelector({
                           href={`/repositories/${connectedMatch.id}`}
                           className="vl-btn"
                         >
-                          Open
+                          <span>Open</span>
+                          <ArrowRightIcon size={14} />
                         </Link>
                       ) : (
                         <button
@@ -373,7 +396,8 @@ export function RepositorySelector({
                             })
                           }
                         >
-                          {submitting ? "Connecting..." : "Connect"}
+                          <PlusIcon size={14} />
+                          <span>{submitting ? "Connecting..." : "Connect"}</span>
                         </button>
                       )}
                       <button
@@ -387,7 +411,8 @@ export function RepositorySelector({
                         }
                         onClick={() => handleRemoveFromPicker(r, connectedMatch)}
                       >
-                        {isRemoving ? "Removing..." : "Remove"}
+                        <TrashIcon size={14} />
+                        <span>{isRemoving ? "Removing..." : "Remove"}</span>
                       </button>
                     </div>
                   </div>

@@ -5,15 +5,20 @@ export function StatsCard({
   value,
   hint,
   href,
+  icon,
 }: {
   label: string;
   value: string | number;
   hint?: string;
   href?: string;
+  icon?: React.ReactNode;
 }) {
   const content = (
     <>
-      <div className="vl-muted">{label}</div>
+      <div className="vl-row" style={{ gap: "8px" }}>
+        <span className="vl-muted">{label}</span>
+        {icon && <span style={{ color: "var(--accent)", display: "inline-flex" }}>{icon}</span>}
+      </div>
       <div style={{ fontSize: "1.75rem", fontWeight: 700, marginTop: "4px" }}>
         {value}
       </div>

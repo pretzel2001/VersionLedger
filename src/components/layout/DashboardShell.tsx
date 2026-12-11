@@ -3,10 +3,12 @@ import { Topbar } from "./Topbar";
 
 export function DashboardShell({
   email,
+  displayName,
   workspaceName,
   children,
 }: {
   email: string;
+  displayName?: string | null;
   workspaceName: string;
   children: React.ReactNode;
 }) {
@@ -14,7 +16,11 @@ export function DashboardShell({
     <div className="vl-shell">
       <Sidebar />
       <div className="vl-main">
-        <Topbar email={email} workspaceName={workspaceName} />
+        <Topbar
+          email={email}
+          displayName={displayName}
+          workspaceName={workspaceName}
+        />
         <main className="vl-content">{children}</main>
       </div>
     </div>

@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { PlayIcon, SparklesIcon } from "../shared/Icons";
+import { ToastMessage } from "../shared/ToastMessage";
 
 const SAMPLE_PACKAGE_JSON = JSON.stringify(
   {
@@ -176,7 +178,11 @@ export function AnalysisRunButton({
         </div>
       </div>
 
-      {error && <div className="vl-alert-error">{error}</div>}
+      <ToastMessage
+        message={error}
+        variant="error"
+        onDismiss={() => setError(null)}
+      />
       {refsWarning && (
         <div className="vl-muted">
           Could not auto-list branches ({refsWarning}). You can still type a branch name or run a local fixture.
@@ -202,7 +208,8 @@ export function AnalysisRunButton({
             onClick={() => setGenerationMode("ai")}
             className={`vl-btn ${generationMode === "ai" ? "vl-btn-primary" : ""}`}
           >
-            AI-Generated (Ollama · {ollama?.model ?? "qwen2.5:3b"})
+            <SparklesIcon size={14} />
+            <span>AI-Generated (Ollama · {ollama?.model ?? "qwen2.5:3b"})</span>
           </button>
         </div>
         <span className="vl-muted" style={{ fontSize: "0.78rem" }}>
@@ -275,11 +282,14 @@ export function AnalysisRunButton({
           disabled={loading}
           className="vl-btn vl-btn-primary"
         >
-          {loading
-            ? generationMode === "ai"
-              ? "Analysing & Generating AI Report..."
-              : "Analysing..."
-            : "Start Analysis Run"}
+          <PlayIcon size={14} />
+          <span>
+            {loading
+              ? generationMode === "ai"
+                ? "Analysing & Generating AI Report..."
+                : "Analysing..."
+              : "Start Analysis Run"}
+          </span>
         </button>
       </div>
     </form>

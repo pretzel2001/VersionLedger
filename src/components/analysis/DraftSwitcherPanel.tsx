@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { DocumentationViewer } from "../documentation/DocumentationViewer";
+import { SparklesIcon } from "../shared/Icons";
 import { ToastMessage } from "../shared/ToastMessage";
 import { PublishDraftActions } from "./PublishDraftActions";
 
@@ -106,16 +107,23 @@ export function DraftSwitcherPanel({
               onClick={handleGenerateAiDraft}
               className="vl-btn vl-btn-primary"
             >
-              {generatingAi
-                ? "Generating via Ollama..."
-                : hasAiDraft
-                  ? "Regenerate AI Draft (Ollama)"
-                  : "Generate AI Draft (Ollama)"}
+              <SparklesIcon size={14} />
+              <span>
+                {generatingAi
+                  ? "Generating via Ollama..."
+                  : hasAiDraft
+                    ? "Regenerate AI Draft (Ollama)"
+                    : "Generate AI Draft (Ollama)"}
+              </span>
             </button>
           )}
         </div>
 
-        {aiError && <div className="vl-alert-error">{aiError}</div>}
+        <ToastMessage
+          message={aiError}
+          variant="error"
+          onDismiss={() => setAiError(null)}
+        />
         <ToastMessage
           message={aiSuccess}
           variant="success"

@@ -13,7 +13,11 @@ export default async function DashboardLayout({
   }
 
   return (
-    <DashboardShell email={session.email} workspaceName={session.workspaceName}>
+    <DashboardShell
+      email={session.email}
+      displayName={session.displayName}
+      workspaceName={session.workspaceName}
+    >
       {children}
     </DashboardShell>
   );

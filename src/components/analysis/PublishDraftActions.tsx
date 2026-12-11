@@ -2,6 +2,8 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CheckCircleIcon, RefreshIcon } from "../shared/Icons";
+import { ToastMessage } from "../shared/ToastMessage";
 
 export function PublishDraftActions({
   analysisRunId,
@@ -19,10 +21,12 @@ export function PublishDraftActions({
   const [allowFailedChecks, setAllowFailedChecks] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   async function handleRerunVerification() {
     setLoading(true);
     setError(null);
+    setSuccess(null);
     try {
       const res = await fetch(`/api/verification/${analysisRunId}`, {
         method: "POST",
@@ -34,6 +38,7 @@ export function PublishDraftActions({
         setError(data.error ?? "Verification re-run failed");
         return;
       }
+      setSuccess("Verification checks re-run.");
       router.refresh();
     } finally {
       setLoading(false);
@@ -85,11 +90,21 @@ export function PublishDraftActions({
           disabled={loading || !draftId}
           className="vl-btn"
         >
-          Re-run Verification
+          <RefreshIcon size={14} className={loading ? "vl-spin" : undefined} />
+          <span>Re-run Verification</span>
         </button>
       </div>
 
-      {error && <div className="vl-alert-error">{error}</div>}
+      <ToastMessage
+        message={error}
+        variant="error"
+        onDismiss={() => setError(null)}
+      />
+      <ToastMessage
+        message={success}
+        variant="success"
+        onDismiss={() => setSuccess(null)}
+      />
 
       {draftId && !alreadyCompleted && (
         <div className="vl-row">
@@ -116,7 +131,8 @@ export function PublishDraftActions({
             onClick={handlePublish}
             className="vl-btn vl-btn-primary"
           >
-            {loading ? "Publishing..." : "Approve & Publish Snapshot"}
+            <CheckCircleIcon size={14} />
+            <span>{loading ? "Publishing..." : "Approve & Publish Snapshot"}</span>
           </button>
         </div>
       )}

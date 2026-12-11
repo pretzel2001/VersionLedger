@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { RecentActivity } from "@/components/dashboard/RecentActivity";
 import { StatsCard } from "@/components/dashboard/StatsCard";
+import {
+  PlayIcon,
+  PlusIcon,
+  RepoIcon,
+  SnapshotIcon,
+} from "@/components/shared/Icons";
 import { requireSession } from "@/lib/auth/session";
 import { listAnalysisRunsForWorkspace } from "@/lib/db/queries/analysis-queries";
 import { listSnapshotsForWorkspace } from "@/lib/db/queries/documentation-queries";
@@ -23,7 +29,8 @@ export default async function DashboardPage() {
       <div className="vl-row">
         <h1 className="vl-h1">Workspace Overview</h1>
         <Link href="/repositories" className="vl-btn vl-btn-primary">
-          Connect Repository
+          <PlusIcon size={15} />
+          <span>Connect Repository</span>
         </Link>
       </div>
 
@@ -33,18 +40,21 @@ export default async function DashboardPage() {
           value={activeRepos.length}
           hint="Active in workspace"
           href="/repositories"
+          icon={<RepoIcon size={18} />}
         />
         <StatsCard
           label="Analysis Runs"
           value={runs.length}
           hint={`${awaitingReview} awaiting review`}
           href="#recent-analysis-runs"
+          icon={<PlayIcon size={18} />}
         />
         <StatsCard
           label="Published Snapshots"
           value={snapshots.length}
           hint="Immutable commit-pinned versions"
           href="/documentation"
+          icon={<SnapshotIcon size={18} />}
         />
       </div>
 

@@ -3,7 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ArrowRightIcon, TrashIcon } from "../shared/Icons";
 import { StatusBadge } from "../shared/StatusBadge";
+import { ToastMessage } from "../shared/ToastMessage";
 
 export interface RepositoryListItem {
   id: string;
@@ -59,14 +61,19 @@ export function RepositoryCard({ repo }: { repo: RepositoryListItem }) {
       <p className="vl-muted" style={{ margin: 0 }}>
         {repo.description ?? "No repository description"}
       </p>
-      {error && <div className="vl-alert-error">{error}</div>}
+      <ToastMessage
+        message={error}
+        variant="error"
+        onDismiss={() => setError(null)}
+      />
       <div className="vl-row">
         <span className="vl-muted">
           Branch: <code>{repo.defaultBranch ?? "main"}</code>
         </span>
         <div className="vl-row" style={{ gap: "8px" }}>
           <Link href={`/repositories/${repo.id}`} className="vl-btn">
-            Open & Analyse
+            <span>Open & Analyse</span>
+            <ArrowRightIcon size={14} />
           </Link>
           <button
             type="button"
@@ -74,7 +81,8 @@ export function RepositoryCard({ repo }: { repo: RepositoryListItem }) {
             disabled={removing}
             className="vl-btn vl-btn-danger"
           >
-            {removing ? "Removing..." : "Remove"}
+            <TrashIcon size={14} />
+            <span>{removing ? "Removing..." : "Remove"}</span>
           </button>
         </div>
       </div>
